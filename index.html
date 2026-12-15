@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#073b9a">
+<title>SafeConnect</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--blue:#0846b8;--deep:#062b73;--red:#e52332;--bg:#f3f6fc;--ink:#14213d}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#06358e,#0875e8);color:white;padding:22px 18px 26px;border-radius:0 0 24px 24px}
+.brand{display:flex;align-items:center;gap:12px}.shield{font-size:36px}.brand h1{font-size:25px;margin:0}.brand p{margin:4px 0 0;font-size:13px;opacity:.9}
+main{max-width:620px;margin:auto;padding:16px}
+.card{background:white;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 18px #12336612}
+.sos{width:190px;height:190px;border:9px solid #ffd9dd;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ff6470,#d90020 70%);color:white;font-weight:bold;font-size:36px;display:block;margin:8px auto 12px;box-shadow:0 8px 22px #d9002044}
+.sos small{display:block;font-size:12px;margin-top:5px}.hint{text-align:center;font-size:13px;color:#58657c}
+h2{font-size:18px;margin:4px 0 12px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile,button{border:0;border-radius:13px;padding:13px;background:#edf3ff;color:#12356f;font-weight:700;font-size:14px}
+.tile{min-height:76px;text-align:left}.tile span{display:block;font-size:23px;margin-bottom:5px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{flex:1;background:var(--blue);color:white}
+label{font-size:13px;font-weight:bold;display:block;margin:10px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e5;border-radius:10px;font-size:16px}
+.secondary{background:#e8eef8!important;color:#17345e!important}
+.note{font-size:12px;line-height:1.5;color:#58657c}
+#status{font-size:13px;line-height:1.5;white-space:pre-wrap}
+footer{text-align:center;padding:18px;color:#64748b;font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="shield">🛡️</div><div><h1>SafeConnect</h1><p>Your safety. Your family's safety. One tap away.</p></div></div></header>
+<main>
+<section class="card">
+  <button class="sos" id="sos">SOS<small>Tap for emergency</small></button>
+  <div class="hint">Choose an emergency type, then tap SOS.</div>
+</section>
+<section class="card">
+<h2>Quick help</h2>
+<div class="grid">
+<button class="tile" data-type="Medical emergency"><span>🩺</span>Medical emergency</button>
+<button class="tile" data-type="Farmer emergency"><span>🚜</span>Farmer emergency</button>
+<button class="tile" data-type="Workplace emergency"><span>🦺</span>Workplace emergency</button>
+<button class="tile" data-type="Road accident"><span>🚗</span>Road emergency</button>
+<button class="tile" data-type="Personal safety"><span>🛡️</span>Personal safety</button>
+<button class="tile" data-type="Other emergency"><span>🆘</span>Other emergency</button>
+</div>
+<p id="chosen" class="hint">Selected: General emergency</p>
+</section>
+<section class="card">
+<h2>Emergency contacts</h2>
+<label for="contact">Trusted contact phone number</label>
+<input id="contact" type="tel" placeholder="Enter number with country code if needed">
+<div class="actions" style="margin-top:10px"><button id="save">Save contact</button><button class="secondary" id="clear">Clear</button></div>
+<p class="note">This number is stored only on this device in this browser.</p>
+</section>
+<section class="card">
+<h2>Location</h2>
+<div class="actions"><button id="locate">Get my location</button><button class="secondary" id="share">Share location</button></div>
+<p id="status">Location has not been requested.</p>
+</section>
+<section class="card">
+<h2>Emergency calling</h2>
+<div class="actions"><button id="call">Call 112</button><button class="secondary" id="sms">Prepare SOS message</button></div>
+<p class="note">In India, 112 is the emergency number. Use it when immediate police, fire or medical assistance is needed.</p>
+</section>
+<section class="card">
+<h2>Safety information</h2>
+<p class="note">SOS prepares a text message for your saved contact; you must review and press Send. The app cannot silently send messages, detect unanswered calls, or guarantee that help has been dispatched. Keep your phone charged and call 112 directly for urgent danger.</p>
+</section>
+<footer>SafeConnect • Version 1.0 • Emergency assistance companion</footer>
+</main>
+<script>
+let emergency = "General emergency";
+let coords = null;
+const $ = id => document.getElementById(id);
+document.querySelectorAll("[data-type]").forEach(b=>b.addEventListener("click",()=>{
+ emergency=b.dataset.type; $("chosen").textContent="Selected: "+emergency;
+ document.querySelectorAll("[data-type]").forEach(x=>x.style.outline="none");
+ b.style.outline="2px solid #0846b8";
+}));
+$("contact").value=localStorage.getItem("sc_contact")||"";
+$("save").onclick=()=>{const n=$("contact").value.trim();if(!n){alert("Enter a phone number first.");return}localStorage.setItem("sc_contact",n);alert("Emergency contact saved on this device.")};
+$("clear").onclick=()=>{localStorage.removeItem("sc_contact");$("contact").value="";alert("Saved contact cleared.")};
+function getLocation(){
+ return new Promise((resolve,reject)=>{
+  if(!navigator.geolocation){reject(new Error("Location is not supported by this browser."));return}
+  navigator.geolocation.getCurrentPosition(p=>{coords={lat:p.coords.latitude,lon:p.coords.longitude};$("status").textContent="Location ready:\n"+coords.lat.toFixed(6)+", "+coords.lon.toFixed(6);resolve(coords)},e=>reject(new Error(e.message)),{enableHighAccuracy:true,timeout:15000});
+ });
+}
+$("locate").onclick=async()=>{ $("status").textContent="Requesting location permission…";try{await getLocation()}catch(e){$("status").textContent="Could not get location: "+e.message}};
+function message(){const n=localStorage.getItem("sc_contact");if(!n){alert("Please save an emergency contact first.");return}
+ const loc=coords?` My location: https://maps.google.com/?q=${coords.lat},${coords.lon}`:" Location not available.";
+ return `EMERGENCY ALERT from SafeConnect. Type: ${emergency}.${loc} Please contact me or send help.`;
+}
+$("share").onclick=async()=>{try{if(!coords)await getLocation();const url=`https://maps.google.com/?q=${coords.lat},${coords.lon}`;if(navigator.share)await navigator.share({title:"My location",text:"My current location",url});else window.open(url,"_blank")}catch(e){$("status").textContent="Location sharing unavailable: "+e.message}};
+function openSMS(){const n=localStorage.getItem("sc_contact");if(!n){alert("Please save an emergency contact first.");return}
+ const body=message();location.href=`sms:${encodeURIComponent(n)}?body=${encodeURIComponent(body)}`;}
+$("sms").onclick=openSMS;
+$("sos").onclick=async()=>{const n=localStorage.getItem("sc_contact");if(!n){alert("First save a trusted emergency contact.");return}
+ try{if(!coords)await getLocation()}catch(e){$("status").textContent="Alert can still be prepared without location. "+e.message}
+ openSMS();
+};
+$("call").onclick=()=>{if(confirm("Call India's emergency number 112 now?"))location.href="tel:112"};
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+</script>
+</body></html>
